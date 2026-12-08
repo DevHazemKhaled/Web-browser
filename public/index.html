@@ -6,178 +6,278 @@
   <title>Zoma AI Browser</title>
   <style>
     :root {
-      --bg: #0b0f17;
-      --panel: #131a26;
-      --border: #263248;
+      --bg: #0c1018;
+      --chrome-top: #151c28;
+      --chrome-bar: #1b2434;
+      --border: #2b3850;
       --gold: #d4af37;
       --text: #f8fafc;
       --muted: #94a3b8;
     }
     * { box-sizing: border-box; }
-    body {
+    html, body {
       margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
       background: var(--bg);
       color: var(--text);
       font-family: system-ui, -apple-system, sans-serif;
-      padding: 12px;
     }
-    .app {
-      max-width: 1120px;
-      margin: 0 auto;
-    }
-    .header {
+    .shell {
       display: flex;
-      justify-content: space-between;
+      flex-direction: column;
+      width: 100vw;
+      height: 100vh;
+    }
+    .tab-strip {
+      display: flex;
       align-items: center;
-      flex-wrap: wrap;
-      gap: 10px;
-      background: var(--panel);
+      justify-content: space-between;
+      height: 36px;
+      padding: 0 10px;
+      background: var(--chrome-top);
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+    }
+    .tab-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--chrome-bar);
       border: 1px solid var(--border);
       border-bottom: 2px solid var(--gold);
-      border-radius: 12px;
-      padding: 12px 16px;
-      margin-bottom: 12px;
-    }
-    .brand {
-      font-size: 20px;
-      font-weight: 800;
+      padding: 4px 12px;
+      border-radius: 8px 8px 0 0;
       color: var(--gold);
-      letter-spacing: 0.5px;
-    }
-    .badge {
-      font-size: 12px;
-      color: var(--muted);
-      background: #0b0f17;
-      border: 1px solid var(--border);
-      padding: 6px 10px;
-      border-radius: 999px;
-    }
-    .card {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 12px;
-      margin-bottom: 12px;
-    }
-    .row {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      align-items: center;
-    }
-    input, select, button {
-      padding: 10px 12px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      font-size: 14px;
-      background: #0b0f17;
-      color: var(--text);
-    }
-    input { flex: 1; min-width: 180px; }
-    button {
-      background: var(--gold);
-      color: #0b0f17;
       font-weight: 700;
-      border: none;
-      cursor: pointer;
     }
-    button.secondary {
-      background: #1e293b;
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #22c55e;
+    }
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 8px;
+      background: var(--chrome-bar);
+      border-bottom: 1px solid var(--border);
+    }
+    .icon-btn {
+      background: #101622;
       color: var(--text);
       border: 1px solid var(--border);
+      border-radius: 8px;
+      height: 36px;
+      min-width: 36px;
+      padding: 0 10px;
+      cursor: pointer;
+      font-size: 13px;
       font-weight: 600;
     }
-    .screen-wrap {
-      position: relative;
-      background: #000;
+    .icon-btn.gold {
+      background: var(--gold);
+      color: #0c1018;
+      border: none;
+      font-weight: 800;
+    }
+    .omnibox {
+      flex: 1;
+      height: 36px;
+      border-radius: 999px;
       border: 1px solid var(--border);
-      border-radius: 12px;
+      background: #0c1018;
+      color: var(--text);
+      padding: 0 14px;
+      font-size: 14px;
+      outline: none;
+    }
+    .omnibox:focus {
+      border-color: var(--gold);
+    }
+    .workspace {
+      position: relative;
+      flex: 1;
+      display: flex;
+      width: 100%;
+      height: calc(100vh - 84px);
+      overflow: hidden;
+    }
+    .workspace.side-left {
+      flex-direction: row-reverse;
+    }
+    .viewport {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      height: 100%;
+      background: #000;
       overflow: hidden;
     }
     canvas {
       display: block;
       width: 100%;
-      height: auto;
+      height: 100%;
+      object-fit: fill;
       touch-action: none;
+      user-select: none;
     }
-    .ai-log {
-      margin-top: 10px;
-      background: #0b0f17;
+    .drawer {
+      width: 320px;
+      max-width: 85vw;
+      height: 100%;
+      background: var(--chrome-top);
+      border-right: 1px solid var(--border);
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 12px;
+      gap: 10px;
+      z-index: 20;
+    }
+    .drawer.hidden {
+      display: none;
+    }
+    .drawer-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: 800;
+      color: var(--gold);
+      font-size: 15px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    textarea, .key-input {
+      width: 100%;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #0c1018;
+      color: var(--text);
+      padding: 10px;
+      font-size: 13px;
+      font-family: inherit;
+    }
+    textarea {
+      min-height: 90px;
+      resize: vertical;
+    }
+    .drawer-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .log-box {
+      flex: 1;
+      overflow-y: auto;
+      background: #0c1018;
       border: 1px solid var(--border);
       border-radius: 8px;
       padding: 10px;
-      font-size: 13px;
-      color: #e2e8f0;
-      max-height: 150px;
-      overflow-y: auto;
+      font-size: 12px;
       line-height: 1.7;
+      color: #e2e8f0;
+    }
+    #directInputBridge {
+      position: fixed;
+      opacity: 0;
+      pointer-events: none;
+      width: 1px;
+      height: 1px;
+      left: -100px;
+      top: -100px;
     }
   </style>
 </head>
 <body>
-  <div class="app">
-    <div class="header">
-      <div class="brand">ZOMA AI BROWSER</div>
-      <div id="status" class="badge">جاري التهيئة...</div>
+  <input id="directInputBridge" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
+
+  <div class="shell">
+    <div class="tab-strip">
+      <div class="tab-pill">
+        <span id="dot" class="status-dot"></span>
+        <span>Zoma AI Browser</span>
+      </div>
+      <div id="statusText" style="color: var(--muted);">جاري الاتصال...</div>
     </div>
 
-    <div class="card">
-      <div class="row">
-        <input id="urlInput" type="text" placeholder="أدخل رابط الموقع (مثال: https://example.com)" />
-        <button onclick="goUrl()">فتح</button>
-        <select id="qualitySelect" title="جودة الصورة">
-          <option value="60">جودة 60%</option>
-          <option value="80" selected>جودة 80% (HD)</option>
-          <option value="92">جودة 92% (عالية)</option>
-        </select>
-        <button class="secondary" onclick="scrollByAmount(-450)">سكرول لأعلى</button>
-        <button class="secondary" onclick="scrollByAmount(450)">سكرول لأسفل</button>
-        <button class="secondary" onclick="sendAction({ type: 'restart' })">إعادة تشغيل</button>
-      </div>
-
-      <div class="row" style="margin-top: 8px;">
-        <input id="textInput" type="text" placeholder="اكتب نصاً لإرساله إلى الحقل المحدد" />
-        <button class="secondary" onclick="sendText()">إرسال النص</button>
-        <button class="secondary" onclick="sendAction({ type: 'press', key: 'Enter' })">Enter</button>
-      </div>
+    <div class="toolbar">
+      <button class="icon-btn" onclick="sendCmd({ type: 'back' })" title="رجوع">→</button>
+      <button class="icon-btn" onclick="sendCmd({ type: 'forward' })" title="تقدم">←</button>
+      <button class="icon-btn" onclick="sendCmd({ type: 'reload' })" title="تحديث">↻</button>
+      <button class="icon-btn" onclick="navigateTo('https://www.google.com')" title="الرئيسية">⌂</button>
+      <input id="omnibox" class="omnibox" type="text" value="https://www.google.com" placeholder="اكتب رابط أو بحث جوجل واضغط Enter..." onkeydown="if(event.key==='Enter') navigateTo(this.value)" />
+      <button class="icon-btn gold" onclick="navigateTo(document.getElementById('omnibox').value)">اذهب</button>
+      <select id="qSelect" class="icon-btn" title="جودة البث">
+        <option value="70">70%</option>
+        <option value="85" selected>85%</option>
+        <option value="95">95%</option>
+      </select>
+      <button class="icon-btn gold" onclick="toggleDrawer()">AI</button>
     </div>
 
-    <div class="card">
-      <div class="row">
-        <input id="aiGoal" type="text" placeholder="أمر الذكاء الاصطناعي (مثال: اذهب إلى example.com أو انزل للأسفل)" />
-        <input id="aiKey" type="password" style="max-width: 240px;" placeholder="Gemini API Key (اختياري)" />
-        <button onclick="runAI()">تشغيل وكيل AI</button>
+    <div id="workspace" class="workspace">
+      <div class="viewport">
+        <canvas id="screen" width="1366" height="768"></canvas>
       </div>
-      <div id="aiLog" class="ai-log">سجل وكيل الذكاء الاصطناعي جاهز...</div>
-    </div>
 
-    <div class="screen-wrap">
-      <canvas id="screen" width="1280" height="720"></canvas>
+      <aside id="aiDrawer" class="drawer">
+        <div class="drawer-title">
+          <span>Zoma AI Assistant</span>
+          <div style="display:flex; gap:4px;">
+            <button class="icon-btn" onclick="switchSide()" title="تبديل يمين/يسار">⇄</button>
+            <button class="icon-btn" onclick="toggleDrawer()" title="إغلاق">✕</button>
+          </div>
+        </div>
+
+        <input id="geminiKey" class="key-input" type="password" placeholder="Gemini API Key (اختياري للتحكم الذكي)" />
+        <textarea id="aiPrompt" placeholder="اكتب مهمة للذكاء الاصطناعي ينفذها جوه الصفحة..."></textarea>
+
+        <div class="drawer-actions">
+          <button class="icon-btn gold" style="flex:1;" onclick="runAgent()">تنفيذ المهمة</button>
+          <button class="icon-btn" onclick="sendCmd({ type: 'scroll', dy: 500 })">↓</button>
+          <button class="icon-btn" onclick="sendCmd({ type: 'scroll', dy: -500 })">↑</button>
+          <button class="icon-btn" onclick="sendCmd({ type: 'key', key: 'Enter' })">Enter</button>
+        </div>
+
+        <div id="aiTrace" class="log-box">جاهز لتنفيذ الأوامر الذكية مع الحفاظ على الكوكيز والجلسة.</div>
+      </aside>
     </div>
   </div>
 
   <script>
     const canvas = document.getElementById('screen');
     const ctx = canvas.getContext('2d');
-    const statusEl = document.getElementById('status');
-    const aiLogEl = document.getElementById('aiLog');
-    let loading = false;
-    let touchStart = null;
-    let movedDuringTouch = false;
+    const omnibox = document.getElementById('omnibox');
+    const statusText = document.getElementById('statusText');
+    const dot = document.getElementById('dot');
+    const bridge = document.getElementById('directInputBridge');
+    const drawer = document.getElementById('aiDrawer');
+    const workspace = document.getElementById('workspace');
+    const aiTrace = document.getElementById('aiTrace');
 
-    function toCanvasCoords(clientX, clientY) {
+    let polling = false;
+    let pointerDown = null;
+    let didDrag = false;
+    let drawerOnLeft = false;
+
+    function mapPoint(clientX, clientY) {
       const rect = canvas.getBoundingClientRect();
       return {
-        x: Math.round(((clientX - rect.left) / rect.width) * canvas.width),
-        y: Math.round(((clientY - rect.top) / rect.height) * canvas.height)
+        x: Math.max(0, Math.min(canvas.width, Math.round(((clientX - rect.left) / rect.width) * canvas.width))),
+        y: Math.max(0, Math.min(canvas.height, Math.round(((clientY - rect.top) / rect.height) * canvas.height)))
       };
     }
 
-    async function refreshFrame() {
-      if (loading) return;
-      loading = true;
+    async function pullFrame() {
+      if (polling) return;
+      polling = true;
       try {
-        const q = document.getElementById('qualitySelect').value;
+        const q = document.getElementById('qSelect').value;
         const res = await fetch(`/frame?q=${q}&t=${Date.now()}`, { cache: 'no-store' });
         if (res.status === 200) {
           const blob = await res.blob();
@@ -188,18 +288,21 @@
             URL.revokeObjectURL(url);
           };
           img.src = url;
-          statusEl.textContent = 'متصل — Zoma AI Browser يعمل';
+          dot.style.background = '#22c55e';
+          statusText.textContent = 'متصل';
         } else if (res.status === 503) {
-          statusEl.textContent = 'جاري تجهيز المتصفح...';
+          dot.style.background = '#eab308';
+          statusText.textContent = 'جاري تجهيز المتصفح...';
         }
-      } catch (e) {
-        statusEl.textContent = 'غير متصل بالسيرفر';
+      } catch {
+        dot.style.background = '#ef4444';
+        statusText.textContent = 'غير متصل';
       } finally {
-        loading = false;
+        polling = false;
       }
     }
 
-    async function sendAction(payload) {
+    async function sendCmd(payload) {
       try {
         const res = await fetch('/action', {
           method: 'POST',
@@ -207,94 +310,120 @@
           body: JSON.stringify(payload)
         });
         const data = await res.json();
-        if (!data.ok) {
-          statusEl.textContent = `تنبيه: ${data.error || 'فشل الأمر'}`;
-        } else {
-          setTimeout(refreshFrame, 250);
+        if (data.url && document.activeElement !== omnibox) {
+          omnibox.value = data.url;
         }
+        setTimeout(pullFrame, 180);
       } catch (e) {
-        statusEl.textContent = 'خطأ أثناء إرسال الأمر';
+        statusText.textContent = 'خطأ في الإرسال';
       }
     }
+
+    function navigateTo(val) {
+      if (!val || !val.trim()) return;
+      sendCmd({ type: 'goto', url: val.trim() });
+    }
+
+    function toggleDrawer() {
+      drawer.classList.toggle('hidden');
+    }
+
+    function switchSide() {
+      drawerOnLeft = !drawerOnLeft;
+      workspace.classList.toggle('side-left', drawerOnLeft);
+    }
+
+    function focusTypingBridge() {
+      bridge.value = '';
+      bridge.style.left = '0px';
+      bridge.style.top = '0px';
+      bridge.focus({ preventScroll: true });
+    }
+
+    bridge.addEventListener('input', () => {
+      if (bridge.value) {
+        sendCmd({ type: 'type', text: bridge.value });
+        bridge.value = '';
+      }
+    });
+
+    bridge.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === 'Backspace' || e.key === 'Tab' || e.key === 'Escape') {
+        e.preventDefault();
+        sendCmd({ type: 'key', key: e.key });
+      }
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.key.length === 1) {
+        e.preventDefault();
+        sendCmd({ type: 'key', key: e.key });
+      } else if (['Enter', 'Backspace', 'Tab', 'Escape', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
+        e.preventDefault();
+        sendCmd({ type: 'key', key: e.key });
+      }
+    });
 
     canvas.addEventListener('wheel', (e) => {
       e.preventDefault();
-      sendAction({ type: 'scroll', dx: Math.round(e.deltaX), dy: Math.round(e.deltaY) });
+      sendCmd({ type: 'scroll', dx: Math.round(e.deltaX), dy: Math.round(e.deltaY) });
     }, { passive: false });
 
-    canvas.addEventListener('touchstart', (e) => {
-      if (!e.touches.length) return;
-      const t = e.touches[0];
-      touchStart = { ...toCanvasCoords(t.clientX, t.clientY), rawX: t.clientX, rawY: t.clientY };
-      movedDuringTouch = false;
-    }, { passive: true });
-
-    canvas.addEventListener('touchmove', (e) => {
-      if (!touchStart || !e.touches.length) return;
-      const t = e.touches[0];
-      const deltaY = touchStart.rawY - t.clientY;
-      const deltaX = touchStart.rawX - t.clientX;
-      if (Math.abs(deltaY) > 12 || Math.abs(deltaX) > 12) {
-        movedDuringTouch = true;
-        touchStart.rawY = t.clientY;
-        touchStart.rawX = t.clientX;
-        sendAction({ type: 'scroll', dx: Math.round(deltaX * 1.6), dy: Math.round(deltaY * 1.6) });
-      }
-    }, { passive: true });
-
-    canvas.addEventListener('touchend', (e) => {
-      if (!touchStart) return;
-      if (!movedDuringTouch) {
-        sendAction({ type: 'click', x: touchStart.x, y: touchStart.y });
-      }
-      touchStart = null;
+    canvas.addEventListener('pointerdown', (e) => {
+      const pt = mapPoint(e.clientX, e.clientY);
+      pointerDown = { ...pt, rawX: e.clientX, rawY: e.clientY };
+      didDrag = false;
     });
 
-    canvas.addEventListener('click', (e) => {
-      if (movedDuringTouch) return;
-      const pt = toCanvasCoords(e.clientX, e.clientY);
-      sendAction({ type: 'click', x: pt.x, y: pt.y });
+    canvas.addEventListener('pointermove', (e) => {
+      if (!pointerDown) return;
+      const dx = pointerDown.rawX - e.clientX;
+      const dy = pointerDown.rawY - e.clientY;
+      if (Math.abs(dx) > 10 || Math.abs(dy) > 10) {
+        didDrag = true;
+        pointerDown.rawX = e.clientX;
+        pointerDown.rawY = e.clientY;
+        sendCmd({ type: 'scroll', dx: Math.round(dx * 1.5), dy: Math.round(dy * 1.5) });
+      }
     });
 
-    function goUrl() {
-      const val = document.getElementById('urlInput').value.trim();
-      if (val) sendAction({ type: 'goto', url: val });
-    }
+    canvas.addEventListener('pointerup', (e) => {
+      if (!pointerDown) return;
+      if (!didDrag) {
+        sendCmd({ type: 'click', x: pointerDown.x, y: pointerDown.y });
+        focusTypingBridge();
+      }
+      pointerDown = null;
+    });
 
-    function sendText() {
-      const val = document.getElementById('textInput').value;
-      if (val) sendAction({ type: 'type', text: val });
-    }
-
-    function scrollByAmount(dy) {
-      sendAction({ type: 'scroll', dx: 0, dy });
-    }
-
-    async function runAI() {
-      const goal = document.getElementById('aiGoal').value.trim();
-      const apiKey = document.getElementById('aiKey').value.trim();
+    async function runAgent() {
+      const goal = document.getElementById('aiPrompt').value.trim();
+      const apiKey = document.getElementById('geminiKey').value.trim();
       if (!goal) return;
-      aiLogEl.textContent = 'جاري تنفيذ الأمر بواسطة وكيل Zoma AI...';
+      aiTrace.textContent = 'جاري تنفيذ الخطوات...';
       try {
         const res = await fetch('/ai-run', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ goal, apiKey, maxSteps: 5 })
+          body: JSON.stringify({ goal, apiKey, steps: 6 })
         });
         const data = await res.json();
         if (data.ok) {
-          aiLogEl.innerHTML = (data.logs || []).join('<br>') || 'تم التنفيذ.';
-          refreshFrame();
+          aiTrace.innerHTML = (data.trace || []).join('<br>') || 'تم التنفيذ.';
+          if (data.url) omnibox.value = data.url;
+          pullFrame();
         } else {
-          aiLogEl.textContent = `خطأ: ${data.error || 'تعذر التنفيذ'}`;
+          aiTrace.textContent = data.error || 'حدث خطأ';
         }
       } catch (e) {
-        aiLogEl.textContent = `خطأ في الاتصال: ${e.message}`;
+        aiTrace.textContent = e.message;
       }
     }
 
-    setInterval(refreshFrame, 1200);
-    refreshFrame();
+    setInterval(pullFrame, 900);
+    pullFrame();
   </script>
 </body>
 </html>
