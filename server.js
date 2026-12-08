@@ -1,40 +1,46 @@
 const express = require('express');
-const http = require('http');
-const WebSocket = require('ws');
 const { chromium } = require('playwright');
 
 const app = express();
-const server = http.createServer(app);
-const wss = new WebSocket.Server({ server });
-
+app.use(express.json());
 app.use(express.static('public'));
 
-let browser, page;
+let browser, page, busy = false;
 
 async function initBrowser() {
   browser = await chromium.launch({
     headless: true,
-    args: ['--no-sandbox', '--disable-setuid-sandbox']
+    args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage']
   });
   const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
   page = await context.newPage();
-  await page.goto('https://www.google.com');
+  await page.goto('https://www.google.com', { waitUntil: 'domcontentloaded' });
 }
 
 initBrowser();
 
-wss.on('connection', (ws) => {
-  const interval = setInterval(async () => {
-    if (!page || page.isClosed()) return;
-    try {
-      const img = await page.screenshot({ type: 'jpeg', quality: 50 });
-      ws.send(JSON.stringify({ type: 'frame', data: img.toString('base64') }));
-    } catch (e) {}
-  }, 500);
+app.get('/frame', async (req, res) => {
+  if (!page || page.isClosed() || busy) {
+    return res.status(204).end();
+  }
+  busy = true;
+  try {
+    const img = await page.screenshot({ type: 'jpeg', quality: 45 });
+    res.type('image/jpeg').send(img);
+  } catch (e) {
+    res.status(500).end();
+  } finally {
+    busy = false;
+  }
+});
 
-  ws.on('message', async (msg) => {
-    const cmd = JSON.parse(msg);
-    if (!page) return;
+app.post('/action', async (req, res) => {
+  if (!page || page.isClosed()) {
+    return res.status(500).json({ ok: false });
+  }
+  const cmd = req.body;
+  busy = true;
+  try {
     if (cmd.type === 'click') {
       await page.mouse.click(cmd.x, cmd.y);
     } else if (cmd.type === 'type') {
@@ -44,10 +50,13 @@ wss.on('connection', (ws) => {
     } else if (cmd.type === 'goto') {
       await page.goto(cmd.url, { waitUntil: 'domcontentloaded' });
     }
-  });
-
-  ws.on('close', () => clearInterval(interval));
+    res.json({ ok: true });
+  } catch (e) {
+    res.status(500).json({ ok: false, error: e.message });
+  } finally {
+    busy = false;
+  }
 });
 
 const PORT = process.env.PORT || 3000;
-server.listen(PORT, () => console.log('Running on', PORT));
+app.listen(PORT, () => console.log('Running on', PORT));
