@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Browser Agent</title>
+  <style>
+    body { margin: 0; background: #111; color: #fff; font-family: sans-serif; text-align: center; padding: 10px; }
+    .bar { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-bottom: 10px; }
+    input, button { padding: 10px; border-radius: 8px; border: none; font-size: 14px; }
+    input { width: 240px; }
+    button { background: #2563eb; color: #fff; cursor: pointer; }
+    canvas { max-width: 100%; border: 2px solid #333; border-radius: 8px; touch-action: manipulation; }
+  </style>
+</head>
+<body>
+  <div class="bar">
+    <input id="urlInput" type="text" placeholder="اكتب رابط مثل https://example.com" />
+    <button onclick="goUrl()">افتح الرابط</button>
+    <input id="textInput" type="text" placeholder="اكتب نص لإرساله للوحة المفاتيح" />
+    <button onclick="sendText()">اكتب</button>
+    <button onclick="sendEnter()">Enter</button>
+  </div>
+  <canvas id="screen" width="1280" height="720"></canvas>
+
+  <script>
+    const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const ws = new WebSocket(`${protocol}//${location.host}`);
+    const canvas = document.getElementById('screen');
+    const ctx = canvas.getContext('2d');
+
+    ws.onmessage = (event) => {
+      const msg = JSON.parse(event.data);
+      if (msg.type === 'frame') {
+        const img = new Image();
+        img.onload = () => ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        img.src = 'data:image/jpeg;base64,' + msg.data;
+      }
+    };
+
+    canvas.addEventListener('click', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const x = Math.round(((e.clientX - rect.left) / rect.width) * canvas.width);
+      const y = Math.round(((e.clientY - rect.top) / rect.height) * canvas.height);
+      ws.send(JSON.stringify({ type: 'click', x, y }));
+    });
+
+    function goUrl() {
+      let u = document.getElementById('urlInput').value.trim();
+      if (!u) return;
+      if (!u.startsWith('http')) u = 'https://' + u;
+      ws.send(JSON.stringify({ type: 'goto', url: u }));
+    }
+
+    function sendText() {
+      const t = document.getElementById('textInput').value;
+      if (t) ws.send(JSON.stringify({ type: 'type', text: t }));
+    }
+
+    function sendEnter() {
+      ws.send(JSON.stringify({ type: 'press', key: 'Enter' }));
+    }
+  </script>
+</body>
+</html>
