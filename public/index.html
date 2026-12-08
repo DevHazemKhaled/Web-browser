@@ -2,79 +2,183 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Browser Agent</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Zoma AI Browser</title>
   <style>
+    :root {
+      --bg: #0b0f17;
+      --panel: #131a26;
+      --border: #263248;
+      --gold: #d4af37;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; }
     body {
       margin: 0;
-      background: #0f172a;
-      color: #f8fafc;
-      font-family: sans-serif;
-      text-align: center;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, sans-serif;
       padding: 12px;
     }
-    .bar {
+    .app {
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-bottom: 2px solid var(--gold);
+      border-radius: 12px;
+      padding: 12px 16px;
+      margin-bottom: 12px;
+    }
+    .brand {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--gold);
+      letter-spacing: 0.5px;
+    }
+    .badge {
+      font-size: 12px;
+      color: var(--muted);
+      background: #0b0f17;
+      border: 1px solid var(--border);
+      padding: 6px 10px;
+      border-radius: 999px;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+    .row {
       display: flex;
       gap: 8px;
-      justify-content: center;
       flex-wrap: wrap;
-      margin-bottom: 10px;
+      align-items: center;
     }
-    input, button {
+    input, select, button {
       padding: 10px 12px;
       border-radius: 8px;
-      border: 1px solid #334155;
+      border: 1px solid var(--border);
       font-size: 14px;
+      background: #0b0f17;
+      color: var(--text);
     }
-    input {
-      background: #1e293b;
-      color: #fff;
-      width: 220px;
-    }
+    input { flex: 1; min-width: 180px; }
     button {
-      background: #2563eb;
-      color: #fff;
+      background: var(--gold);
+      color: #0b0f17;
+      font-weight: 700;
+      border: none;
       cursor: pointer;
     }
-    #status {
-      margin-bottom: 10px;
-      font-size: 13px;
-      color: #93c5fd;
+    button.secondary {
+      background: #1e293b;
+      color: var(--text);
+      border: 1px solid var(--border);
+      font-weight: 600;
+    }
+    .screen-wrap {
+      position: relative;
+      background: #000;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
     }
     canvas {
-      max-width: 100%;
-      border: 2px solid #334155;
+      display: block;
+      width: 100%;
+      height: auto;
+      touch-action: none;
+    }
+    .ai-log {
+      margin-top: 10px;
+      background: #0b0f17;
+      border: 1px solid var(--border);
       border-radius: 8px;
-      background: #000;
-      touch-action: manipulation;
+      padding: 10px;
+      font-size: 13px;
+      color: #e2e8f0;
+      max-height: 150px;
+      overflow-y: auto;
+      line-height: 1.7;
     }
   </style>
 </head>
 <body>
-  <div id="status">جاري الاتصال بالسيرفر...</div>
+  <div class="app">
+    <div class="header">
+      <div class="brand">ZOMA AI BROWSER</div>
+      <div id="status" class="badge">جاري التهيئة...</div>
+    </div>
 
-  <div class="bar">
-    <input id="urlInput" type="text" placeholder="مثال: https://example.com" />
-    <button onclick="goUrl()">افتح الرابط</button>
-    <input id="textInput" type="text" placeholder="نص للكتابة" />
-    <button onclick="sendText()">اكتب</button>
-    <button onclick="sendEnter()">Enter</button>
-    <button onclick="restartBrowser()">إعادة تشغيل المتصفح</button>
+    <div class="card">
+      <div class="row">
+        <input id="urlInput" type="text" placeholder="أدخل رابط الموقع (مثال: https://example.com)" />
+        <button onclick="goUrl()">فتح</button>
+        <select id="qualitySelect" title="جودة الصورة">
+          <option value="60">جودة 60%</option>
+          <option value="80" selected>جودة 80% (HD)</option>
+          <option value="92">جودة 92% (عالية)</option>
+        </select>
+        <button class="secondary" onclick="scrollByAmount(-450)">سكرول لأعلى</button>
+        <button class="secondary" onclick="scrollByAmount(450)">سكرول لأسفل</button>
+        <button class="secondary" onclick="sendAction({ type: 'restart' })">إعادة تشغيل</button>
+      </div>
+
+      <div class="row" style="margin-top: 8px;">
+        <input id="textInput" type="text" placeholder="اكتب نصاً لإرساله إلى الحقل المحدد" />
+        <button class="secondary" onclick="sendText()">إرسال النص</button>
+        <button class="secondary" onclick="sendAction({ type: 'press', key: 'Enter' })">Enter</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row">
+        <input id="aiGoal" type="text" placeholder="أمر الذكاء الاصطناعي (مثال: اذهب إلى example.com أو انزل للأسفل)" />
+        <input id="aiKey" type="password" style="max-width: 240px;" placeholder="Gemini API Key (اختياري)" />
+        <button onclick="runAI()">تشغيل وكيل AI</button>
+      </div>
+      <div id="aiLog" class="ai-log">سجل وكيل الذكاء الاصطناعي جاهز...</div>
+    </div>
+
+    <div class="screen-wrap">
+      <canvas id="screen" width="1280" height="720"></canvas>
+    </div>
   </div>
-
-  <canvas id="screen" width="1280" height="720"></canvas>
 
   <script>
     const canvas = document.getElementById('screen');
     const ctx = canvas.getContext('2d');
     const statusEl = document.getElementById('status');
-    let fetching = false;
+    const aiLogEl = document.getElementById('aiLog');
+    let loading = false;
+    let touchStart = null;
+    let movedDuringTouch = false;
 
-    async function updateFrame() {
-      if (fetching) return;
-      fetching = true;
+    function toCanvasCoords(clientX, clientY) {
+      const rect = canvas.getBoundingClientRect();
+      return {
+        x: Math.round(((clientX - rect.left) / rect.width) * canvas.width),
+        y: Math.round(((clientY - rect.top) / rect.height) * canvas.height)
+      };
+    }
+
+    async function refreshFrame() {
+      if (loading) return;
+      loading = true;
       try {
-        const res = await fetch(`/frame?t=${Date.now()}`, { cache: 'no-store' });
+        const q = document.getElementById('qualitySelect').value;
+        const res = await fetch(`/frame?q=${q}&t=${Date.now()}`, { cache: 'no-store' });
         if (res.status === 200) {
           const blob = await res.blob();
           const url = URL.createObjectURL(blob);
@@ -84,14 +188,14 @@
             URL.revokeObjectURL(url);
           };
           img.src = url;
-          statusEl.textContent = 'متصل — شاشة المتصفح تعمل';
+          statusEl.textContent = 'متصل — Zoma AI Browser يعمل';
         } else if (res.status === 503) {
-          statusEl.textContent = 'جاري تجهيز المتصفح داخل Codespace...';
+          statusEl.textContent = 'جاري تجهيز المتصفح...';
         }
-      } catch (err) {
-        statusEl.textContent = 'تعذر الوصول للسيرفر — تأكد من تشغيل node server.js';
+      } catch (e) {
+        statusEl.textContent = 'غير متصل بالسيرفر';
       } finally {
-        fetching = false;
+        loading = false;
       }
     }
 
@@ -103,21 +207,53 @@
           body: JSON.stringify(payload)
         });
         const data = await res.json();
-        if (!res.ok || !data.ok) {
-          statusEl.textContent = `خطأ في التنفيذ: ${data.error || res.status}`;
+        if (!data.ok) {
+          statusEl.textContent = `تنبيه: ${data.error || 'فشل الأمر'}`;
         } else {
-          setTimeout(updateFrame, 250);
+          setTimeout(refreshFrame, 250);
         }
-      } catch (err) {
-        statusEl.textContent = `فشل إرسال الأمر: ${err.message}`;
+      } catch (e) {
+        statusEl.textContent = 'خطأ أثناء إرسال الأمر';
       }
     }
 
+    canvas.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      sendAction({ type: 'scroll', dx: Math.round(e.deltaX), dy: Math.round(e.deltaY) });
+    }, { passive: false });
+
+    canvas.addEventListener('touchstart', (e) => {
+      if (!e.touches.length) return;
+      const t = e.touches[0];
+      touchStart = { ...toCanvasCoords(t.clientX, t.clientY), rawX: t.clientX, rawY: t.clientY };
+      movedDuringTouch = false;
+    }, { passive: true });
+
+    canvas.addEventListener('touchmove', (e) => {
+      if (!touchStart || !e.touches.length) return;
+      const t = e.touches[0];
+      const deltaY = touchStart.rawY - t.clientY;
+      const deltaX = touchStart.rawX - t.clientX;
+      if (Math.abs(deltaY) > 12 || Math.abs(deltaX) > 12) {
+        movedDuringTouch = true;
+        touchStart.rawY = t.clientY;
+        touchStart.rawX = t.clientX;
+        sendAction({ type: 'scroll', dx: Math.round(deltaX * 1.6), dy: Math.round(deltaY * 1.6) });
+      }
+    }, { passive: true });
+
+    canvas.addEventListener('touchend', (e) => {
+      if (!touchStart) return;
+      if (!movedDuringTouch) {
+        sendAction({ type: 'click', x: touchStart.x, y: touchStart.y });
+      }
+      touchStart = null;
+    });
+
     canvas.addEventListener('click', (e) => {
-      const rect = canvas.getBoundingClientRect();
-      const x = Math.round(((e.clientX - rect.left) / rect.width) * canvas.width);
-      const y = Math.round(((e.clientY - rect.top) / rect.height) * canvas.height);
-      sendAction({ type: 'click', x, y });
+      if (movedDuringTouch) return;
+      const pt = toCanvasCoords(e.clientX, e.clientY);
+      sendAction({ type: 'click', x: pt.x, y: pt.y });
     });
 
     function goUrl() {
@@ -130,16 +266,35 @@
       if (val) sendAction({ type: 'type', text: val });
     }
 
-    function sendEnter() {
-      sendAction({ type: 'press', key: 'Enter' });
+    function scrollByAmount(dy) {
+      sendAction({ type: 'scroll', dx: 0, dy });
     }
 
-    function restartBrowser() {
-      sendAction({ type: 'restart' });
+    async function runAI() {
+      const goal = document.getElementById('aiGoal').value.trim();
+      const apiKey = document.getElementById('aiKey').value.trim();
+      if (!goal) return;
+      aiLogEl.textContent = 'جاري تنفيذ الأمر بواسطة وكيل Zoma AI...';
+      try {
+        const res = await fetch('/ai-run', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ goal, apiKey, maxSteps: 5 })
+        });
+        const data = await res.json();
+        if (data.ok) {
+          aiLogEl.innerHTML = (data.logs || []).join('<br>') || 'تم التنفيذ.';
+          refreshFrame();
+        } else {
+          aiLogEl.textContent = `خطأ: ${data.error || 'تعذر التنفيذ'}`;
+        }
+      } catch (e) {
+        aiLogEl.textContent = `خطأ في الاتصال: ${e.message}`;
+      }
     }
 
-    setInterval(updateFrame, 1500);
-    updateFrame();
+    setInterval(refreshFrame, 1200);
+    refreshFrame();
   </script>
 </body>
 </html>
