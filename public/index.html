@@ -8,7 +8,7 @@
     body { margin: 0; background: #111; color: #fff; font-family: sans-serif; text-align: center; padding: 10px; }
     .bar { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-bottom: 10px; }
     input, button { padding: 10px; border-radius: 8px; border: none; font-size: 14px; }
-    input { width: 240px; }
+    input { width: 220px; }
     button { background: #2563eb; color: #fff; cursor: pointer; }
     canvas { max-width: 100%; border: 2px solid #333; border-radius: 8px; touch-action: manipulation; }
   </style>
@@ -17,49 +17,70 @@
   <div class="bar">
     <input id="urlInput" type="text" placeholder="اكتب رابط مثل https://example.com" />
     <button onclick="goUrl()">افتح الرابط</button>
-    <input id="textInput" type="text" placeholder="اكتب نص لإرساله للوحة المفاتيح" />
+    <input id="textInput" type="text" placeholder="اكتب نص لإرساله" />
     <button onclick="sendText()">اكتب</button>
     <button onclick="sendEnter()">Enter</button>
   </div>
   <canvas id="screen" width="1280" height="720"></canvas>
 
   <script>
-    const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
-    const ws = new WebSocket(`${protocol}//${location.host}`);
     const canvas = document.getElementById('screen');
     const ctx = canvas.getContext('2d');
+    let loadingFrame = false;
 
-    ws.onmessage = (event) => {
-      const msg = JSON.parse(event.data);
-      if (msg.type === 'frame') {
-        const img = new Image();
-        img.onload = () => ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        img.src = 'data:image/jpeg;base64,' + msg.data;
-      }
-    };
+    async function refreshFrame() {
+      if (loadingFrame) return;
+      loadingFrame = true;
+      try {
+        const res = await fetch('/frame?t=' + Date.now());
+        if (res.status === 200) {
+          const blob = await res.blob();
+          const url = URL.createObjectURL(blob);
+          const img = new Image();
+          img.onload = () => {
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            URL.revokeObjectURL(url);
+          };
+          img.src = url;
+        }
+      } catch (e) {}
+      loadingFrame = false;
+    }
+
+    async function sendAction(payload) {
+      await fetch('/action', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      setTimeout(refreshFrame, 300);
+    }
 
     canvas.addEventListener('click', (e) => {
       const rect = canvas.getBoundingClientRect();
       const x = Math.round(((e.clientX - rect.left) / rect.width) * canvas.width);
       const y = Math.round(((e.clientY - rect.top) / rect.height) * canvas.height);
-      ws.send(JSON.stringify({ type: 'click', x, y }));
+      sendAction({ type: 'click', x, y });
     });
 
     function goUrl() {
       let u = document.getElementById('urlInput').value.trim();
       if (!u) return;
       if (!u.startsWith('http')) u = 'https://' + u;
-      ws.send(JSON.stringify({ type: 'goto', url: u }));
+      sendAction({ type: 'goto', url: u });
     }
 
     function sendText() {
       const t = document.getElementById('textInput').value;
-      if (t) ws.send(JSON.stringify({ type: 'type', text: t }));
+      if (t) sendAction({ type: 'type', text: t });
     }
 
     function sendEnter() {
-      ws.send(JSON.stringify({ type: 'press', key: 'Enter' }));
+      sendAction({ type: 'press', key: 'Enter' });
     }
+
+    setInterval(refreshFrame, 1200);
+    refreshFrame();
   </script>
 </body>
 </html>
