@@ -5,34 +5,76 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Browser Agent</title>
   <style>
-    body { margin: 0; background: #111; color: #fff; font-family: sans-serif; text-align: center; padding: 10px; }
-    .bar { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-bottom: 10px; }
-    input, button { padding: 10px; border-radius: 8px; border: none; font-size: 14px; }
-    input { width: 220px; }
-    button { background: #2563eb; color: #fff; cursor: pointer; }
-    canvas { max-width: 100%; border: 2px solid #333; border-radius: 8px; touch-action: manipulation; }
+    body {
+      margin: 0;
+      background: #0f172a;
+      color: #f8fafc;
+      font-family: sans-serif;
+      text-align: center;
+      padding: 12px;
+    }
+    .bar {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    input, button {
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid #334155;
+      font-size: 14px;
+    }
+    input {
+      background: #1e293b;
+      color: #fff;
+      width: 220px;
+    }
+    button {
+      background: #2563eb;
+      color: #fff;
+      cursor: pointer;
+    }
+    #status {
+      margin-bottom: 10px;
+      font-size: 13px;
+      color: #93c5fd;
+    }
+    canvas {
+      max-width: 100%;
+      border: 2px solid #334155;
+      border-radius: 8px;
+      background: #000;
+      touch-action: manipulation;
+    }
   </style>
 </head>
 <body>
+  <div id="status">جاري الاتصال بالسيرفر...</div>
+
   <div class="bar">
-    <input id="urlInput" type="text" placeholder="اكتب رابط مثل https://example.com" />
+    <input id="urlInput" type="text" placeholder="مثال: https://example.com" />
     <button onclick="goUrl()">افتح الرابط</button>
-    <input id="textInput" type="text" placeholder="اكتب نص لإرساله" />
+    <input id="textInput" type="text" placeholder="نص للكتابة" />
     <button onclick="sendText()">اكتب</button>
     <button onclick="sendEnter()">Enter</button>
+    <button onclick="restartBrowser()">إعادة تشغيل المتصفح</button>
   </div>
+
   <canvas id="screen" width="1280" height="720"></canvas>
 
   <script>
     const canvas = document.getElementById('screen');
     const ctx = canvas.getContext('2d');
-    let loadingFrame = false;
+    const statusEl = document.getElementById('status');
+    let fetching = false;
 
-    async function refreshFrame() {
-      if (loadingFrame) return;
-      loadingFrame = true;
+    async function updateFrame() {
+      if (fetching) return;
+      fetching = true;
       try {
-        const res = await fetch('/frame?t=' + Date.now());
+        const res = await fetch(`/frame?t=${Date.now()}`, { cache: 'no-store' });
         if (res.status === 200) {
           const blob = await res.blob();
           const url = URL.createObjectURL(blob);
@@ -42,18 +84,33 @@
             URL.revokeObjectURL(url);
           };
           img.src = url;
+          statusEl.textContent = 'متصل — شاشة المتصفح تعمل';
+        } else if (res.status === 503) {
+          statusEl.textContent = 'جاري تجهيز المتصفح داخل Codespace...';
         }
-      } catch (e) {}
-      loadingFrame = false;
+      } catch (err) {
+        statusEl.textContent = 'تعذر الوصول للسيرفر — تأكد من تشغيل node server.js';
+      } finally {
+        fetching = false;
+      }
     }
 
     async function sendAction(payload) {
-      await fetch('/action', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-      setTimeout(refreshFrame, 300);
+      try {
+        const res = await fetch('/action', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          statusEl.textContent = `خطأ في التنفيذ: ${data.error || res.status}`;
+        } else {
+          setTimeout(updateFrame, 250);
+        }
+      } catch (err) {
+        statusEl.textContent = `فشل إرسال الأمر: ${err.message}`;
+      }
     }
 
     canvas.addEventListener('click', (e) => {
@@ -64,23 +121,25 @@
     });
 
     function goUrl() {
-      let u = document.getElementById('urlInput').value.trim();
-      if (!u) return;
-      if (!u.startsWith('http')) u = 'https://' + u;
-      sendAction({ type: 'goto', url: u });
+      const val = document.getElementById('urlInput').value.trim();
+      if (val) sendAction({ type: 'goto', url: val });
     }
 
     function sendText() {
-      const t = document.getElementById('textInput').value;
-      if (t) sendAction({ type: 'type', text: t });
+      const val = document.getElementById('textInput').value;
+      if (val) sendAction({ type: 'type', text: val });
     }
 
     function sendEnter() {
       sendAction({ type: 'press', key: 'Enter' });
     }
 
-    setInterval(refreshFrame, 1200);
-    refreshFrame();
+    function restartBrowser() {
+      sendAction({ type: 'restart' });
+    }
+
+    setInterval(updateFrame, 1500);
+    updateFrame();
   </script>
 </body>
 </html>
