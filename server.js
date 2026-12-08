@@ -15,9 +15,9 @@ async function startBrowser() {
     if (browser) {
       await browser.close().catch(() => {});
     }
-    const useHeadless = !process.env.DISPLAY;
-    browser = await chromium.launch({
-      headless: useHeadless,
+
+    const launchOptions = {
+      headless: !process.env.DISPLAY,
       args: [
         '--no-sandbox',
         '--disable-setuid-sandbox',
@@ -26,20 +26,46 @@ async function startBrowser() {
         '--disable-blink-features=AutomationControlled',
         '--window-size=1280,720'
       ]
-    });
+    };
+
+    if (process.env.PROXY_SERVER) {
+      launchOptions.proxy = { server: process.env.PROXY_SERVER };
+    }
+
+    browser = await chromium.launch(launchOptions);
+
     const context = await browser.newContext({
       viewport: { width: 1280, height: 720 },
       ignoreHTTPSErrors: true,
       locale: 'ar-EG',
       timezoneId: 'Africa/Cairo',
       userAgent:
-        'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36'
+        'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+      extraHTTPHeaders: {
+        'Accept-Language': 'ar-EG,ar;q=0.9,en-US;q=0.8,en;q=0.7',
+        'Upgrade-Insecure-Requests': '1'
+      }
     });
+
     await context.addInitScript(() => {
       Object.defineProperty(navigator, 'webdriver', { get: () => undefined });
     });
+
     page = await context.newPage();
     page.setDefaultTimeout(20000);
+
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') {
+        console.log('[PAGE CONSOLE ERROR]:', msg.text());
+      }
+    });
+    page.on('pageerror', (err) => {
+      console.log('[PAGE ERROR]:', err.message);
+    });
+    page.on('requestfailed', (req) => {
+      console.log('[REQUEST FAILED]:', req.url(), req.failure()?.errorText);
+    });
+
     await page.goto('https://example.com', { waitUntil: 'networkidle' });
     lastError = '';
   } catch (err) {
@@ -48,6 +74,13 @@ async function startBrowser() {
 }
 
 startBrowser();
+
+app.get('/health', (req, res) => {
+  res.json({
+    ok: Boolean(page && !page.isClosed()),
+    lastError
+  });
+});
 
 app.get('/frame', async (req, res) => {
   if (!page || page.isClosed()) {
