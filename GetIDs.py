@@ -3,9 +3,9 @@ from telethon import TelegramClient
 
 api_id = 123456
 api_hash = 'your_api_hash_here'
-phone_number = '+201234567890'
+phone_number = '+201002406273'
 
-group_username = 'https://t.me/YourGroupLink'
+group_username = '@qureofix'
 output_file = 'members_ids.txt'
 
 
