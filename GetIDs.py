@@ -1,8 +1,8 @@
 import asyncio
 from telethon import TelegramClient
 
-api_id = 123456
-api_hash = 'your_api_hash_here'
+api_id = 32153132
+api_hash = 'd33c8f505b9390e2bd97ddb94493642a'
 phone_number = '+201002406273'
 
 group_username = '@qureofix'
