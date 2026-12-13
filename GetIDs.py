@@ -12,10 +12,10 @@ from telethon.errors import (
 )
 
 # ============ الإعدادات (غير الأربعة دول بس) ============
-api_id = 123456                              # ← غير الرقم ده
-api_hash = 'your_api_hash_here'              # ← غير النص ده
-phone_number = '+201234567890'               # ← غير الرقم ده
-group_username = 'https://t.me/YourGroupLink'  # ← حط لينك الجروب القديم
+api_id = 32153132                            # ← غير الرقم ده
+api_hash = 'd33c8f505b9390e2bd97ddb94493642a'              # ← غير النص ده
+phone_number = '+201002406273'               # ← غير الرقم ده
+group_username = 'https://t.me/qureofix'  # ← حط لينك الجروب القديم
 
 # ============ إعدادات اختيارية (سيبها زي ما هي) ============
 output_file = 'members_ids.txt'
